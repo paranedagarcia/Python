@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operación Rescate · Simulador</title>
+<link rel="stylesheet" href="https://pyscript.net/releases/2025.3.1/core.css">
+<script type="module" src="https://pyscript.net/releases/2025.3.1/core.js"></script>
+<style>
+:root{--bg:#f6f7f9;--fg:#1b1f27;--card:#fff;--cell:#e6e9ef;--line:#d5d9e2;--cap:#bfe8d8;--urg:#ffc9a3;--ast:#5b6272;--acc:#2f6fed;--mut:#6a7280}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--fg:#e8ebf2;--card:#1b2029;--cell:#262c38;--line:#323a49;--cap:#1f5a49;--urg:#8a4a1e;--ast:#8b93a5;--acc:#6b9bff;--mut:#9aa3b5}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}
+h1{font-size:1.25rem;margin:0 0 2px}.sub{color:var(--mut);margin:0 0 14px}
+main{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;width:min(92vw,520px);aspect-ratio:1;background:var(--line);padding:2px;border-radius:8px}
+.c{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cell);border-radius:4px;font-size:clamp(10px,2.4vw,15px);min-width:0;line-height:1.1}
+.c i{font-style:normal;font-size:.7em;color:var(--mut)}
+.cap{background:var(--cap)}.urg{background:var(--urg)}.ast{background:var(--cell);opacity:.9}
+.rastro{background:color-mix(in srgb,var(--acc) 18%,var(--cell))}
+.nave{outline:2px solid var(--acc);outline-offset:-2px}.obj{box-shadow:inset 0 0 0 2px #e0a100}
+aside{flex:1;min-width:290px;max-width:560px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button,input{font:inherit;color:inherit}
+select,button{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.hud div{background:var(--cell);border-radius:8px;padding:4px 8px}.hud b{display:block;font-size:1.15rem}
+#log{max-height:200px;overflow:auto;font:12.5px/1.5 ui-monospace,monospace;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+details{font-size:13.5px}summary{cursor:pointer;font-weight:600}
+.leg{font-size:12.5px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<h1>🛰️ Operación Rescate · Estación Kepler-9</h1>
+<p class="sub">Simulador oficial con PyScript. Todo el código Python corre en tu navegador (sin <code>class</code>).</p>
+<div id="cargando" class="card">Cargando Python en el navegador… (la primera vez tarda unos segundos)</div>
+<main>
+  <section>
+    <div id="grid"></div>
+    <div class="leg">🚀 nave · 🏠 base · ☄️ asteroide · verde = cápsula (puntos y O₂) · naranja = O₂ ≤ 5 · borde dorado = objetivo · azul tenue = rastro</div>
+  </section>
+  <aside>
+    <div class="card row">
+      <select id="sel-mapa"></select>
+      <select id="sel-bot"></select>
+      <button id="reset">Reiniciar</button>
+      <button id="paso">Paso</button>
+      <button id="auto" class="p">▶ Auto</button>
+      <label>Velocidad <input id="vel" type="range" min="100" max="1000" step="50" value="700"></label>
+    </div>
+    <div class="card hud" id="hud"></div>
+    <div class="card"><b>Bitácora del bot</b><div id="log"></div></div>
+    <div class="card">
+      <div class="row"><button id="torneo" class="p">🏆 Torneo: todos los bots × 3 mapas</button></div>
+      <div id="tabla" style="margin-top:8px"></div>
+    </div>
+    <details class="card"><summary>¿Cómo decide el bot del equipo?</summary>
+      <p><b>1. Viabilidad.</b> Con BFS (rodea asteroides) se calcula la distancia real <i>ida</i> hasta cada cápsula y <i>vuelta</i> desde ella a la base. Es viable si ida ≤ O₂, ida + vuelta ≤ combustible e ida + vuelta ≤ turnos restantes.</p>
+      <p><b>2. Prioridad.</b> valor = puntos / (ida + 0,5·vuelta + 1) × (1 + 1/(O₂ − ida + 1)). Premia puntos por turno invertido y da un bonus a las urgentes.</p>
+      <p><b>3. Riesgo.</b> Vuelve a base si lleva 3 cápsulas, si no queda ninguna viable, o si lleva 2 o más y el combustible es ≤ 14.</p>
+      <p><b>4. Sin bucles.</b> Cada paso reduce estrictamente la distancia BFS al destino, así que no oscila.</p>
+    </details>
+  </aside>
+</main>
+
+<script type="py">
+import random
+from pyscript import document, window, when
+from pyodide.ffi import create_proxy
+
+N = 10
+DIRS = {"ARRIBA": (-1, 0), "ABAJO": (1, 0), "IZQUIERDA": (0, -1), "DERECHA": (0, 1)}
+MAPAS = {
+    "Mapa Abierto": {"seed": 7, "ast": 4, "oxi": (12, 30)},
+    "Campo de Asteroides": {"seed": 21, "ast": 22, "oxi": (12, 30)},
+    "Crisis de Oxígeno": {"seed": 42, "ast": 8, "oxi": (5, 14)},
+}
+
+# ---------- Simulador oficial ----------
+def crear_mapa(nombre):
+    cfg = MAPAS[nombre]
+    rnd = random.Random(cfg["seed"])
+    libres = [(f, c) for f in range(N) for c in range(N) if (f, c) != (0, 0)]
+    rnd.shuffle(libres)
+    candidatas = [p for p in libres if p not in ((0, 1), (1, 0))]
+    ast = candidatas[:cfg["ast"]]
+    pool = [p for p in libres if p not in ast]
+    caps = [{"id": "C%d" % (i + 1), "pos": p, "oxigeno": rnd.randint(*cfg["oxi"]),
+             "puntos": rnd.choice([50, 100, 150, 200, 250, 300])} for i, p in enumerate(pool[:25])]
+    return {"turno_actual": 1, "turnos_maximos": 50,
+            "nave": {"posicion": (0, 0), "combustible": 40, "carga_actual": 0, "capacidad_max": 3},
+            "base_estacion": (0, 0), "capsulas": caps, "asteroides": ast,
+            "_bordo": [], "puntaje": 0, "perdidos": 0, "choques": 0, "fin": ""}
+
+def vista(e):
+    return {"turno_actual": e["turno_actual"], "turnos_maximos": e["turnos_maximos"],
+            "nave": dict(e["nave"]), "base_estacion": e["base_estacion"],
+            "capsulas": [dict(k) for k in e["capsulas"]], "asteroides": list(e["asteroides"])}
+
+def paso(e, mov):
+    n = e["nave"]
+    f, c = n["posicion"]
+    msg = ""
+    if mov in DIRS:
+        nf, nc = f + DIRS[mov][0], c + DIRS[mov][1]
+        if not (0 <= nf < N and 0 <= nc < N) or (nf, nc) in e["asteroides"]:
+            n["combustible"] -= 3
+            e["choques"] += 1
+            msg = "¡CHOQUE! −3 combustible."
+        else:
+            n["posicion"] = (nf, nc)
+            n["combustible"] -= 1
+    elif mov != "ESPERAR":
+        n["combustible"] -= 3
+        msg = "Orden inválida."
+    pos = n["posicion"]
+    if n["carga_actual"] < n["capacidad_max"]:
+        for k in list(e["capsulas"]):
+            if k["pos"] == pos and n["carga_actual"] < n["capacidad_max"]:
+                e["capsulas"].remove(k)
+                e["_bordo"].append(k)
+                n["carga_actual"] += 1
+                msg += " Recoge %s." % k["id"]
+    if pos == e["base_estacion"] and e["_bordo"]:
+        pts = sum(k["puntos"] for k in e["_bordo"])
+        e["puntaje"] += pts
+        msg += " Descarga +%d pts." % pts
+        e["_bordo"] = []
+        n["carga_actual"] = 0
+    for k in list(e["capsulas"]):
+        k["oxigeno"] -= 1
+        if k["oxigeno"] <= 0:
+            e["capsulas"].remove(k)
+    if n["combustible"] <= 0:
+        n["combustible"] = 0
+        e["fin"] = "Sin combustible"
+    e["turno_actual"] += 1
+    if not e["fin"] and e["turno_actual"] > e["turnos_maximos"]:
+        e["fin"] = "Tiempo agotado"
+    if e["fin"] and e["_bordo"]:
+        e["perdidos"] += sum(k["puntos"] for k in e["_bordo"])
+        e["_bordo"] = []
+        n["carga_actual"] = 0
+    return msg
+
+def turno(e, bot):
+    try:
+        mov, razon, obj = bot(vista(e))
+    except Exception as ex:
+        mov, razon, obj = "ESPERAR", "Error en el bot: %s" % ex, None
+    return mov, razon, obj, paso(e, mov)
+
+def correr(nombre_bot, nombre_mapa):
+    e = crear_mapa(nombre_mapa)
+    while not e["fin"]:
+        turno(e, BOTS[nombre_bot])
+    return e
+
+# ---------- Bot del equipo (funciones puras, sin class) ----------
+def calcular_distancia(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+def bfs(origen, bloqueadas):
+    dist = {origen: 0}
+    cola = [origen]
+    i = 0
+    while i < len(cola):
+        f, c = cola[i]
+        i += 1
+        for df, dc in DIRS.values():
+            q = (f + df, c + dc)
+            if 0 <= q[0] < N and 0 <= q[1] < N and q not in bloqueadas and q not in dist:
+                dist[q] = dist[(f, c)] + 1
+                cola.append(q)
+    return dist
+
+def mover_a(pos, destino, bloqueadas):
+    dd = bfs(destino, bloqueadas)
+    if pos not in dd:
+        return "ESPERAR"
+    for nombre, (df, dc) in DIRS.items():
+        if dd.get((pos[0] + df, pos[1] + dc), 999) == dd[pos] - 1:
+            return nombre
+    return "ESPERAR"
+
+def valor_capsula(k, ida, vuelta):
+    return k["puntos"] / (ida + 0.5 * vuelta + 1) * (1 + 1 / (k["oxigeno"] - ida + 1))
+
+def filtrar_viables(estado, dn, db):
+    n = estado["nave"]
+    restantes = estado["turnos_maximos"] - estado["turno_actual"] + 1
+    res = []
+    for k in estado["capsulas"]:
+        p = k["pos"]
+        if p not in dn or p not in db:
+            continue
+        ida, vuelta = dn[p], db[p]
+        if ida < 1 or ida > k["oxigeno"]:
+            continue
+        if ida + vuelta > n["combustible"] or ida + vuelta > restantes:
+            continue
+        res.append((valor_capsula(k, ida, vuelta), k))
+    return res
+
+def decidir_con_razon(estado):
+    n = estado["nave"]
+    pos, base, carga = n["posicion"], estado["base_estacion"], n["carga_actual"]
+    bloq = set(estado["asteroides"])
+    dn, db = bfs(pos, bloq), bfs(base, bloq)
+    viables = filtrar_viables(estado, dn, db) if carga < n["capacidad_max"] else []
+    if carga > 0 and (not viables or (carga >= 2 and n["combustible"] <= 14)):
+        return mover_a(pos, base, bloq), "Vuelvo a base a asegurar %d cápsula(s)" % carga, base
+    if viables:
+        v, k = max(viables, key=lambda x: x[0])
+        return mover_a(pos, k["pos"], bloq), "Voy a %s (valor %.1f)" % (k["id"], v), k["pos"]
+    return "ESPERAR", "Sin cápsulas viables: espero", None
+
+def decidir_movimiento(estado_mapa):
+    return decidir_con_razon(estado_mapa)[0]
+
+# ---------- Bots ingenuos (para comparar) ----------
+def voraz(pos, dest):
+    if pos[0] != dest[0]:
+        return "ABAJO" if dest[0] > pos[0] else "ARRIBA"
+    if pos[1] != dest[1]:
+        return "DERECHA" if dest[1] > pos[1] else "IZQUIERDA"
+    return "ESPERAR"
+
+def bot_voraz(estado, criterio):
+    n = estado["nave"]
+    pos, base, carga, caps = n["posicion"], estado["base_estacion"], n["carga_actual"], estado["capsulas"]
+    if carga >= n["capacidad_max"] or (carga > 0 and (not caps or (criterio == "puntos" and n["combustible"] <= 15))):
+        return voraz(pos, base), "Línea recta a la base", base
+    if caps:
+        if criterio == "cerca":
+            k = min(caps, key=lambda x: calcular_distancia(pos, x["pos"]))
+        else:
+            k = max(caps, key=lambda x: x["puntos"])
+        return voraz(pos, k["pos"]), "Línea recta a %s (ignora asteroides)" % k["id"], k["pos"]
+    return "ESPERAR", "Nada que hacer", None
+
+BOTS = {
+    "Equipo · heurística BFS": decidir_con_razon,
+    "Voraz · más cercana": lambda e: bot_voraz(e, "cerca"),
+    "Voraz · más puntos": lambda e: bot_voraz(e, "puntos"),
+}
+
+# ---------- Interfaz ----------
+APP = {"e": None, "rastro": set(), "obj": None, "log": [], "timer": None}
+grid, hud, log = (document.querySelector(s) for s in ("#grid", "#hud", "#log"))
+selm, selb, vel, btn_auto = (document.querySelector(s) for s in ("#sel-mapa", "#sel-bot", "#vel", "#auto"))
+selm.innerHTML = "".join("<option>%s</option>" % m for m in MAPAS)
+selb.innerHTML = "".join("<option>%s</option>" % b for b in BOTS)
+
+def pintar():
+    e = APP["e"]
+    n = e["nave"]
+    cap = {k["pos"]: k for k in e["capsulas"]}
+    ast = set(e["asteroides"])
+    h = ""
+    for f in range(N):
+        for c in range(N):
+            p = (f, c)
+            cls, t = "c", ""
+            if p == n["posicion"]:
+                cls, t = "c nave", "🚀"
+            elif p == e["base_estacion"]:
+                t = "🏠"
+            elif p in ast:
+                cls, t = "c ast", "☄️"
+            elif p in cap:
+                k = cap[p]
+                cls += " cap" + (" urg" if k["oxigeno"] <= 5 else "")
+                t = "<b>%d</b><i>O₂ %d</i>" % (k["puntos"], k["oxigeno"])
+            elif p in APP["rastro"]:
+                cls += " rastro"
+            if p == APP["obj"]:
+                cls += " obj"
+            h += '<div class="%s">%s</div>' % (cls, t)
+    grid.innerHTML = h
+    items = [("Turno", "%d/%d" % (min(e["turno_actual"], e["turnos_maximos"]), e["turnos_maximos"])),
+             ("Combustible", n["combustible"]), ("Carga", "%d/%d" % (n["carga_actual"], n["capacidad_max"])),
+             ("Puntaje", e["puntaje"]), ("Choques", e["choques"]), ("Perdidos", e["perdidos"])]
+    hud.innerHTML = "".join("<div>%s<b>%s</b></div>" % (a, b) for a, b in items)
+    log.innerHTML = "<br>".join(reversed(APP["log"][-40:]))
+
+def detener():
+    if APP["timer"] is not None:
+        window.clearInterval(APP["timer"])
+        APP["timer"] = None
+    btn_auto.textContent = "▶ Auto"
+
+def avanzar():
+    e = APP["e"]
+    if e["fin"]:
+        return False
+    t = e["turno_actual"]
+    mov, razon, obj, msg = turno(e, BOTS[selb.value])
+    APP["obj"] = obj
+    APP["rastro"].add(e["nave"]["posicion"])
+    APP["log"].append("T%02d %s · %s %s" % (t, mov, razon, msg))
+    if e["fin"]:
+        APP["log"].append("<b>FIN: %s · puntaje %d · perdidos %d</b>" % (e["fin"], e["puntaje"], e["perdidos"]))
+        APP["obj"] = None
+    pintar()
+    return not e["fin"]
+
+def tick(*args):
+    if not avanzar():
+        detener()
+
+APP["proxy"] = create_proxy(tick)
+
+def iniciar():
+    detener()
+    if APP["e"]["fin"]:
+        reiniciar()
+    APP["timer"] = window.setInterval(APP["proxy"], 1100 - int(vel.value))
+    btn_auto.textContent = "⏸ Pausa"
+
+def reiniciar():
+    detener()
+    APP.update({"e": crear_mapa(selm.value), "rastro": set(), "obj": None, "log": []})
+    pintar()
+
+@when("click", "#reset")
+def _r(ev=None): reiniciar()
+
+@when("change", "#sel-mapa")
+def _m(ev=None): reiniciar()
+
+@when("change", "#sel-bot")
+def _b(ev=None): reiniciar()
+
+@when("click", "#paso")
+def _p(ev=None):
+    detener()
+    avanzar()
+
+@when("click", "#auto")
+def _a(ev=None):
+    if APP["timer"] is None:
+        iniciar()
+    else:
+        detener()
+
+@when("change", "#vel")
+def _v(ev=None):
+    if APP["timer"] is not None:
+        iniciar()
+
+@when("click", "#torneo")
+def _t(ev=None):
+    filas = []
+    for b in BOTS:
+        r = [correr(b, m) for m in MAPAS]
+        filas.append((b, [x["puntaje"] for x in r], sum(x["puntaje"] for x in r)))
+    filas.sort(key=lambda x: -x[2])
+    h = "<table><tr><th>#</th><th>Bot</th>" + "".join("<th>%s</th>" % m for m in MAPAS) + "<th>Total</th></tr>"
+    for i, (b, ps, t) in enumerate(filas, 1):
+        h += "<tr><td>%d</td><td>%s</td>" % (i, b) + "".join("<td>%d</td>" % p for p in ps) + "<td><b>%d</b></td></tr>" % t
+    document.querySelector("#tabla").innerHTML = h + "</table>"
+
+reiniciar()
+document.querySelector("#cargando").style.display = "none"
+</script>
+</body>
+</html>
