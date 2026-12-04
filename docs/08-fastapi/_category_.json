@@ -1,8 +1,0 @@
-{
-  "label": "📦​ FastAPI",
-  "link": {
-    "type": "generated-index",
-    "description": "FastAPI es un marco de trabajo (framework) web moderno, de alto rendimiento y de código abierto, diseñado para construir APIs con Python 3.6+ basándose en las sugerencias de tipo (type hints) estándar de Python.",
-    "slug": "/fastapi"
-  }
-}

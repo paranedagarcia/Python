@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkpython=self.webpackChunkpython||[]).push([["7182"],{94578(e,s,t){t.d(s,{A:()=>b}),t(96540);var a=t(799),h=t(50773),p=t(57250);let b={...a.A,Tabs:h.A,TabItem:p.A}}}]);
