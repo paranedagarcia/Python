@@ -35,17 +35,15 @@ const config = {
   },
 
   // Set the production url of your site here
-  url: 'https://patricioaraneda.cl/',
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/python/',
 
   // GitHub pages deployment config.
-  // If you aren't using GitHub pages, you don't need these.
+  url: 'https://paranedagarcia.github.io',
   organizationName: 'paranedagarcia', // Usually your GitHub org/user name.
-  projectName: 'python', // Usually your repo name.
-
-  onBrokenLinks: 'throw',
+  projectName: 'Python', // Usually your repo name.
+  deploymentBranch: 'gh-pages',
+  baseUrl: '/Python/',
+  trailingSlash: false,
+  onBrokenLinks: 'warn',
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you

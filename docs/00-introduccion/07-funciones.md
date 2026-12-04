@@ -484,7 +484,7 @@ Para probar estas funciones, se puede utilizar el siguiente bloque de código:
 
 ```
 
-**Nota sobre los [Docstrings](/docs/introduccion/funciones#docstring):** Es una convención en Python insertar estas cadenas de texto inmediatamente después de la línea `def`. Sirven para que herramientas como `help()` muestren la ayuda de la función al usuario.
+**Nota sobre los Docstrings:** Es una convención en Python insertar estas cadenas de texto inmediatamente después de la línea `def`. Sirven para que herramientas como `help()` muestren la ayuda de la función al usuario.
 
 ---
 ### (B):

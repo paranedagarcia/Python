@@ -22,7 +22,7 @@ El **Problema del Diamante** (o *Diamond Problem*) es una complicación clásica
 
 Python aborda y resuelve este problema mediante la combinación de dos mecanismos esenciales:
 
-1. **El algoritmo [MRO (*Method Resolution Order*) de linealización C3](/docs/POO/mro):**  
+1. **El algoritmo MRO (*Method Resolution Order*) de linealización C3:**  
    Desde Python 2.3, el lenguaje utiliza el algoritmo **C3** para calcular el orden de resolución de métodos (`__mro__`). Este algoritmo aplana la estructura en forma de diamante y la transforma en una secuencia lineal e inequívoca de clases. En un diamante, el MRO garantiza que la clase base común se busque **después** de haber recorrido todas sus subclases derivadas.
 
 2. **Despacho cooperativo mediante `super()`:**  
