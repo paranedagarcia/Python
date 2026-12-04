@@ -2,10 +2,11 @@
 id: composicion
 title: "Composición"
 sidebar_label: "📄 Composición"
+hide_title: true
 description: "Combinar u organizar múltiples objetos simples para construir un objeto más complejo"
 ---
 
-
+## **Composición**
 
 :::info[Código]
 - [![](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1EeggZPz0zB6fiapTPSSTo3fSlF4c5Gab?usp=sharing)
@@ -25,7 +26,7 @@ A diferencia de la herencia (que representa una relación de especialización *"
 
 ![](img/Herencia_vs._Composicion.jpg)
 
-### ¿Cómo funciona la composición en la práctica?
+
 
 Desde la perspectiva del programador, la composición se logra **declarando instancias de otras clases dentro de los atributos de una clase contenedora (o compuesto)**. En lugar de heredar los métodos de otra clase de forma invisible, el objeto compuesto proporciona una interfaz propia y la implementa **dirigiendo y delegando llamadas** a los objetos internos que tiene encapsulados.
 
@@ -56,7 +57,7 @@ class CocheElectrico:
 ```
 
 
-### La sutil diferencia: Composición vs. Agregación
+### Composición vs. Agregación
 
 El diseño con clases a veces distingue entre dos formas de composición según el **ciclo de vida (*lifespan*)** de los objetos involucrados:
 
@@ -67,9 +68,8 @@ El diseño con clases a veces distingue entre dos formas de composición según 
 
 A pesar de esta distinción teórica en el modelado, en la práctica y al momento de escribir el código de implementación en Python, ambas relaciones se estructuran exactamente de la misma manera (guardando referencias a otros objetos en los atributos de una instancia).
 
----
 
-### ¿Por qué es altamente recomendada frente a la herencia?
+### Composición frente a la herencia
 
 Existe un famoso lema en la arquitectura de software: *"Favorece la composición sobre la herencia"*. Esto se debe a varias razones:
 
@@ -77,7 +77,100 @@ Existe un famoso lema en la arquitectura de software: *"Favorece la composición
 *   **Flexibilidad en tiempo de ejecución:** La herencia es estática (se define al escribir el código). Con composición, puedes cambiar dinámicamente un componente interno por otro diferente en tiempo de ejecución siempre que cumpla con la misma interfaz.
 *   **Simplifica taxonomías confusas:** Tratar de clasificar el mundo exclusivamente mediante herencia estricta puede llevar a contradicciones complejas (como decidir si una `Manzana` debe heredar de `Fruta` o de `Postre`). La composición resuelve esto de manera limpia al permitir que una clase simplemente "tenga" diferentes componentes según el contexto.
 
----
+
+### Composición vs. Herencia
+
+La diferencia fundamental entre **herencia** y **composición** radica en el tipo de relación lógica que modelan entre las clases y la forma técnica en que reutilizan y estructuran el código:
+
+
+#### 1. La Distinción Semántica: "¿Es un?" frente a "¿Tiene un?"
+
+* **Herencia (Relación *"Es-Un"* / *Is-A*):**
+  * Modela una **especialización taxonómica** donde una clase hija o subclase es una variante más específica de una superclase o clase padre.
+  * *Ejemplo del mundo real:* Un `CocheElectrico` **es un** `Automovil`; un `PerroRescate` **es un** `Perro`; un `Circulo` **es una** `Figura`.
+
+* **Composición (Relación *"Tiene-Un"* / *Has-A*):**
+  * Modela una **relación de ensamblado o de partes de un todo**, donde un objeto complejo contiene uno o varios objetos más simples como atributos.
+  * *Ejemplo del mundo real:* Un `Automovil` **tiene un** `Motor` y **tiene una** `Bateria`; una `Casa` **tiene** `Habitaciones`; un `Pedido` **tiene** `Productos`.
+
+
+
+#### 2. Comparativa Técnica y de Arquitectura
+
+| Característica | Herencia (*Inheritance*) | Composición (*Composition*) |
+| :--- | :--- | :--- |
+| **Relación Lógica** | **"Es-Un"** (*Is-A*). | **"Tiene-Un"** (*Has-A*). |
+| **Mecanismo de Reutilización** | **Por extensión**: La subclase absorbe automáticamente todos los atributos y métodos públicos/protegidos de la superclase. | **Por delegación**: El objeto contenedor invoca métodos de los objetos que contiene como atributos. |
+| **Búsqueda de Atributos** | Hacia arriba en la jerarquía mediante el orden de resolución de métodos (**MRO / Algoritmo C3**). | Hacia abajo o directo: accede explícitamente a `self.componente.metodo()`. |
+| **Nivel de Acoplamiento** | **Fuerte (*Tight coupling*)**: Cambiar la firma o lógica de la clase base puede romper las subclases derivadas. | **Débil (*Loose coupling*)**: Las partes son independientes y pueden modificarse o probarse de forma aislada. |
+| **Momento de Configuración** | **Estático**: La jerarquía queda fija al definir la clase en el código. | **Dinámico**: Los componentes pueden cambiarse o reasignarse en tiempo de ejecución (`objeto.motor = NuevoMotor()`). |
+| **Riesgo Común** | **Explosión de clases** y cadenas frágiles ante herencia múltiple profunda. | Mayor cantidad de código puente para delegar métodos manualmente. |
+
+
+
+#### 3. Ejemplo Práctico Comparado en Python
+
+#### Enfoque con Herencia ("Es-Un")
+En la herencia, la subclase hereda directamente los atributos y métodos de la superclase y llama a su constructor mediante `super()`:
+
+```python
+class Vehiculo:
+    def __init__(self, marca: str, modelo: str):
+        self.marca = marca
+        self.modelo = modelo
+
+    def encender(self):
+        return f"{self.marca} {self.modelo} está en marcha."
+
+# CocheElectrico ES UN Vehiculo
+class CocheElectrico(Vehiculo):
+    def __init__(self, marca: str, modelo: str, capacidad_bateria: int):
+        super().__init__(marca, modelo)  # Reutiliza el inicializador base
+        self.capacidad_bateria = capacidad_bateria
+```
+
+#### Enfoque con Composición ("Tiene-Un")
+En la composición, separamos la batería en su propia clase autónoma y la inyectamos como un atributo del vehículo, delegando la tarea en ella:
+
+```python
+class Bateria:
+    def __init__(self, capacidad_kwh: int = 60):
+        self.capacidad_kwh = capacidad_kwh
+
+    def obtener_autonomia(self) -> int:
+        return self.capacidad_kwh * 6  # Estimación en km
+
+class CocheElectrico:
+    def __init__(self, marca: str, modelo: str, capacidad_bateria: int):
+        self.marca = marca
+        self.modelo = modelo
+        # COMPOSICIÓN: El coche TIENE UNA batería
+        self.bateria = Bateria(capacidad_bateria)
+
+    def calcular_rango(self) -> str:
+        # DELEGACIÓN: Pasa la llamada al objeto interno
+        km = self.bateria.obtener_autonomia()
+        return f"{self.marca} {self.modelo} tiene una autonomía estimada de {km} km."
+```
+
+
+
+#### 4. Regla de Oro: *"Favorece la composición sobre la herencia"*
+
+Existe una directiva clásica en diseño de software (*Gang of Four*) que aconseja **preferir la composición frente a la herencia**:
+
+1. **Usa Herencia cuando:**
+   * La relación "Es-Un" sea incuestionable y permanente.
+   * Se cumpla de manera estricta el **Principio de Sustitución de Liskov (LSP)**: cualquier parte del programa que espere la superclase debe poder funcionar exactamente igual con la subclase sin fallar.
+   * Desees construir plantillas con métodos abstractos obligatorios mediante el módulo `abc`.
+
+2. **Usa Composición cuando:**
+   * Quieras evitar problemas de herencia múltiple compleja o jerarquías rígidas que crecen exponencialmente (como intentar modelar guerreros, magos, voladores y nadadores con subclases combinadas).
+   * Los componentes o comportamientos deban ser intercambiables durante la ejecución del programa.
+   * Simplemente necesites agrupar piezas o partes dentro de un contenedor (como items dentro de un pedido o botones dentro de una ventana gráfica).
+
+
+
 ## **Ejercicios de práctica**
 
 La idea central que se practica en todos es:

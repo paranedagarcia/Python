@@ -9,7 +9,9 @@ En el ecosistema de Python existen varias herramientas y bibliotecas consolidada
 
 ---
 
-### **1. PyQt / PySide (Qt para Python) — El estándar de la industria**
+### PyQt / PySide
+**El estándar de la industria**
+
 Es el conjunto de herramientas más potente y utilizado en entornos empresariales, aplicaciones de ingeniería, diseño asistido (CAD) y software científico de alto rendimiento.
 * **Qué es:** Enlaces en Python (*bindings*) para el framework **Qt** en C++. Existen dos versiones principales:
   * **PySide (oficial de The Qt Company):** Licencia LGPL, muy favorable para proyectos comerciales cerrados sin costo de licencia si se enlaza dinámicamente.
@@ -20,9 +22,11 @@ Es el conjunto de herramientas más potente y utilizado en entornos empresariale
   * Incluye **Qt Designer** (herramienta visual de arrastrar y soltar para diseñar interfaces) y soporte para **QML / Qt Quick** (interfaces animadas y fluidas tipo móvil).
 * **Ideal para:** Aplicaciones de escritorio complejas de nivel corporativo o comercial multiplataforma (Windows, Linux, macOS).
 
----
 
-### **2. wxPython — Aspecto y comportamiento 100% nativo**
+
+### wxPython
+**Aspecto y comportamiento 100% nativo**
+
 * **Qué es:** Es una envoltura sobre la biblioteca C++ **wxWidgets**.
 * **Ventajas:**
   * A diferencia de Qt (que dibuja sus propios controles con gran precisión imitando al sistema), wxPython **utiliza los controles nativos reales del sistema operativo** subyacente (Win32 en Windows, Cocoa en macOS, GTK en Linux).
@@ -31,16 +35,20 @@ Es el conjunto de herramientas más potente y utilizado en entornos empresariale
 
 ---
 
-### **3. Kivy — Multiplataforma con soporte móvil (Android / iOS)**
+### Kivy
+**Multiplataforma con soporte móvil (Android / iOS)**
+
 * **Qué es:** Framework enfocado en interfaces táctiles (*NUI*) y multitáctiles con renderizado directo sobre OpenGL ES 2.
 * **Ventajas:**
   * Una sola base de código para escritorio y plataformas móviles.
   * Gran flexibilidad gráfica y soporte para gestos táctiles complejos.
 * **Ideal para:** Aplicaciones táctiles industriales, quioscos interactivos, pantallas táctiles en dispositivos embebidos (como Raspberry Pi) y aplicaciones móviles en Python.
 
----
+![](img/gui-kivy.png)
 
-### **4. Flet (Basado en Flutter) — La alternativa moderna y reactiva**
+### Flet 
+**(Basado en Flutter) — La alternativa moderna y reactiva**
+
 * **Qué es:** Un framework reciente y de rápido crecimiento que permite construir interfaces de Python utilizando el motor de renderizado de **Flutter (de Google)**.
 * **Ventajas:**
   * Estética moderna basada en **Material Design 3** sin esfuerzo.
@@ -48,18 +56,21 @@ Es el conjunto de herramientas más potente y utilizado en entornos empresariale
   * La misma aplicación puede empaquetarse para escritorio (Windows, Mac, Linux), móviles (iOS, Android) o ejecutarse directamente como una aplicación web en el navegador.
 * **Ideal para:** Desarrolladores que buscan interfaces contemporáneas de manera rápida con una arquitectura moderna orientada a componentes.
 
+![](img/gui-flet.png)
 ---
 
-### **5. CustomTkinter y ttkbootstrap — Modernización ligera sobre Tkinter**
+### CustomTkinter y ttkbootstrap
+**Modernización ligera sobre Tkinter**
+
 * **Qué son:** Extensiones que eliminan la estética clásica de Tkinter sin la complejidad de aprender C++ o frameworks pesados:
   * **`CustomTkinter`:** Estilo plano contemporáneo (*Flat Design*), bordes redondeados y soporte nativo de modo oscuro/claro.
   * **`ttkbootstrap`:** Estilos y temas inspirados en Bootstrap (versiones 4 y 5) aplicables sobre `ttk`.
 * **Ventajas:** No requieren dependencias complejas, son muy fáciles de distribuir y mantienen un consumo de memoria mínimo.
 * **Ideal para:** Herramientas internas de empresa, paneles de administración ligeros, utilidades y prototipado rápido.
 
----
 
-### **Resumen Comparativo Rápido**
+
+### Resumen Comparativo
 
 | Framework | Integración Visual | Complejidad | Plataformas | Caso de uso principal |
 | :--- | :--- | :---: | :--- | :--- |
@@ -69,6 +80,3 @@ Es el conjunto de herramientas más potente y utilizado en entornos empresariale
 | **Kivy** | Gráficos OpenGL propios | Media | Escritorio, Móvil (Android/iOS) | Pantallas táctiles, quioscos y aplicaciones móviles. |
 | **CustomTkinter** | Moderna sobre Tkinter | Baja | Win, Mac, Linux | Herramientas de escritorio ligeras y paneles de gestión. |
 
----
-
-💡 ¿Te gustaría ver un ejemplo práctico de cómo se estructura una ventana con **PySide6 / PyQt** o prefieres explorar cómo funciona **Flet** para interfaces multiplataforma?
