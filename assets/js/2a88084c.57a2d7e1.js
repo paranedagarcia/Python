@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkpython=self.webpackChunkpython||[]).push([["7208"],{75328(t){t.exports=JSON.parse('{"metadata":{"permalink":"/python/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":0,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
