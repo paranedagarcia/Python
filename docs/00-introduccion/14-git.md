@@ -56,7 +56,7 @@ El uso de estos sistemas es vital en el desarrollo de software profesional por l
 
 
 
-## **Instalación de Git**
+## **Instalación**
 ### Mac OS
 
 Instalar previamente [**homebrew**](https://brew.sh/) si no está instalado, luego:
@@ -305,6 +305,15 @@ git add .
 git commit -m "Update files"
 git push
 ```
+Listar las ramas remotas
+```
+git branch -r
+```
+De esta lista seleccionarl rama remota que queramos copiar.
+```
+git checkout -b nueva_rama origin/rama_remota
+```
+Se creará una nueva rama local basada en la rama remota.
 
 ## **Fork**
 

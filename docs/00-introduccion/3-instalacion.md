@@ -64,7 +64,7 @@ cd directorio
 ```
 crea el nuevo entorno
 ```bash
-uv venv --python 3.14
+uv venv --python 3.14 .venv
 ```
 Activar entorno virtual
 ```bash
@@ -83,6 +83,13 @@ uv sync # sincroniza las dependencias con el ambiente
 uv lock # crea un archivo de bloqueo de las dependencias
 uv pip install # instala dependencias con pip
 ```
+Carga dependencias desde un archivo requiremenst.txt si dispones de uno con la lista de librerias a utilizar.
+```bash
+uv pip install -r requirements.txt
+uv sync
+```
+`uv sync` actualiza el entorno virtual con los paquetes y versiones instalados (pyproject.toml y uv.lock)
+
 Listar dependencias
 ```bash
 uv pip freeze > requirements.txt
@@ -106,7 +113,7 @@ Remove-Item -Recurse -Force .venv
 
  ### Entornos centralizados
 
- Se puede crear un entorno virtual dentro de una carpeta centralizada (ej: `~/.venvs/`). Nombras cada entorno (ej: datascience) y lo activas desde cualquier proyecto.
+ Se puede crear un entorno virtual dentro de una carpeta centralizada (ej: `~/.venvs/`). Nombras cada entorno (ej: datascience) y lo activas desde cualquier proyecto. Esto es útil si tienes varios proyectos con similares dependencias y quieres ahorrar algo de espacio en disco duro.
 
  Crea la carpeta central y el entorno:
 ```bash
