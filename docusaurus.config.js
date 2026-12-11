@@ -39,9 +39,9 @@ const config = {
   // GitHub pages deployment config.
   url: 'https://paranedagarcia.github.io',
   organizationName: 'paranedagarcia', // Usually your GitHub org/user name.
-  projectName: 'Python', // Usually your repo name.
+  projectName: 'python', // Usually your repo name.
   deploymentBranch: 'gh-pages',
-  baseUrl: '/Python/',
+  baseUrl: '/python/',
   trailingSlash: false,
   onBrokenLinks: 'warn',
 
